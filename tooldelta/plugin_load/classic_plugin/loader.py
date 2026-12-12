@@ -92,9 +92,7 @@ def read_plugins(plugin_grp: "PluginGroup", deep_load: bool = False) -> None:
     plugin_path_str = str(TOOLDELTA_CLASSIC_PLUGIN_PATH)
     if plugin_path_str not in sys.path:
         sys.path.append(plugin_path_str)
-    event_cbs.broadcast_listener.clear()
-    event_cbs.dict_packet_funcs.clear()
-    event_cbs.bytes_packet_funcs.clear()
+    event_cbs.reload()
     for plugin_dir in TOOLDELTA_CLASSIC_PLUGIN_PATH.iterdir():
         if not plugin_is_enabled(str(plugin_dir)):
             continue
