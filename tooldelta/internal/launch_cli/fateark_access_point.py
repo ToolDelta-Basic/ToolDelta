@@ -6,7 +6,7 @@ import grpc
 
 from ... import utils
 from ...constants import SysStatus
-from ...internal.types import Packet_CommandOutput
+from ...internal.types import AICommandResponse, Packet_CommandOutput
 from ...mc_bytes_packet import base_bytes_packet, pool
 from ...utils import fmts, urlmethod, sys_args
 from .standard_launcher import StandardFrame
@@ -202,11 +202,20 @@ class FrameFateArk(StandardFrame):
         fateark_core.send_wo_command(cmd)
 
     def sendwscmd(
-        self, cmd: str, waitForResp: bool = False, timeout: float = 30
+        self,
+        cmd: str,
+        waitForResp: bool = False,
+        timeout: float = 30,
+        use_native: bool = False,
     ) -> Packet_CommandOutput | None:
         self.check_avaliable()
         if waitForResp:
-            co, err = fateark_core.send_ws_command_with_response(cmd, timeout)
+            if use_native:
+                co, err = fateark_core.send_native_ws_command_with_response(
+                    cmd, timeout
+                )
+            else:
+                co, err = fateark_core.send_ws_command_with_response(cmd, timeout)
             if err == "timeout":
                 raise TimeoutError(f"获取命令 {cmd} 返回超时")
             elif err != "":
@@ -216,11 +225,20 @@ class FrameFateArk(StandardFrame):
         return None
 
     def sendcmd(
-        self, cmd: str, waitForResp: bool = False, timeout: float = 30
+        self,
+        cmd: str,
+        waitForResp: bool = False,
+        timeout: float = 30,
+        use_native: bool = False,
     ) -> Packet_CommandOutput | None:
         self.check_avaliable()
         if waitForResp:
-            co, err = fateark_core.send_player_command_with_response(cmd, timeout)
+            if use_native:
+                co, err = fateark_core.send_native_player_command_with_response(
+                    cmd, timeout
+                )
+            else:
+                co, err = fateark_core.send_player_command_with_response(cmd, timeout)
             if err == "timeout":
                 raise TimeoutError(f"获取命令 {cmd} 返回超时")
             elif err != "":
@@ -242,6 +260,17 @@ class FrameFateArk(StandardFrame):
             return Packet_CommandOutput(co)
         fateark_core.send_ai_command(cmd)
         return None
+
+    def sendaicmd_with_full_resp(
+        self, cmd: str, timeout: float = 30
+    ) -> AICommandResponse:
+        self.check_avaliable()
+        co, err = fateark_core.send_ai_command_with_full_response(cmd, timeout)
+        if err == "timeout":
+            raise TimeoutError(f"获取命令 {cmd} 返回超时")
+        elif err != "":
+            raise Exception(f"执行命令 {cmd} 时出现未知的错误: {err}")
+        return AICommandResponse(co)
 
     def sendPacket(
         self, pkID: int, pk: dict | base_bytes_packet.BaseBytesPacket

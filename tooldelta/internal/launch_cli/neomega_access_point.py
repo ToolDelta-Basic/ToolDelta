@@ -8,7 +8,7 @@ import time
 from ...mc_bytes_packet.pool import bytes_packet_by_id
 from ... import utils
 from ...constants import SysStatus, PacketIDS, TOOLDELTA_BIN_PATH
-from ...internal.types import Packet_CommandOutput
+from ...internal.types import AICommandResponse, Packet_CommandOutput
 from ...mc_bytes_packet.base_bytes_packet import BaseBytesPacket
 from ...utils import fmts, urlmethod
 from ..types import UnreadyPlayer, Abilities
@@ -239,6 +239,7 @@ class FrameNeOmgAccessPoint(StandardFrame):
 
     def get_neomega_library(self):
         from .neo_libs.neo_conn import LIB as _Library
+
         return _Library
 
     def get_players_info(self):
@@ -315,11 +316,18 @@ class FrameNeOmgAccessPoint(StandardFrame):
             raise ValueError("未连接到游戏")
 
     def sendcmd(
-        self, cmd: str, waitForResp: bool = False, timeout: float = 30
+        self,
+        cmd: str,
+        waitForResp: bool = False,
+        timeout: float = 30,
+        use_native: bool = False,
     ) -> Packet_CommandOutput | None:
         self.check_avaliable()
         if waitForResp:
-            res = self.omega.send_player_command_need_response(cmd, timeout)
+            if use_native:
+                res = self.omega.send_native_player_command_need_response(cmd, timeout)
+            else:
+                res = self.omega.send_player_command_need_response(cmd, timeout)
             if res is None:
                 raise TimeoutError("指令超时")
             return res
@@ -327,11 +335,20 @@ class FrameNeOmgAccessPoint(StandardFrame):
         return None
 
     def sendwscmd(
-        self, cmd: str, waitForResp: bool = False, timeout: float = 30
+        self,
+        cmd: str,
+        waitForResp: bool = False,
+        timeout: float = 30,
+        use_native: bool = False,
     ) -> Packet_CommandOutput | None:
         self.check_avaliable()
         if waitForResp:
-            res = self.omega.send_websocket_command_need_response(cmd, timeout)
+            if use_native:
+                res = self.omega.send_native_websocket_command_need_response(
+                    cmd, timeout
+                )
+            else:
+                res = self.omega.send_websocket_command_need_response(cmd, timeout)
             if res is None:
                 raise TimeoutError(f"指令超时: {cmd}")
             return res
@@ -342,6 +359,27 @@ class FrameNeOmgAccessPoint(StandardFrame):
         self.check_avaliable()
         self.omega.send_settings_command(cmd)
 
+    def sendaicmd(
+        self, cmd: str, waitForResp: bool = False, timeout: float = 30
+    ) -> Packet_CommandOutput | None:
+        self.check_avaliable()
+        if waitForResp:
+            res = self.omega.send_ai_command_need_response(cmd, timeout)
+            if res is None:
+                raise TimeoutError(f"指令超时: {cmd}")
+            return res
+        self.omega.send_ai_command_omit_response(cmd)
+        return None
+
+    def sendaicmd_with_full_resp(
+        self, cmd: str, timeout: float = 30
+    ) -> AICommandResponse:
+        self.check_avaliable()
+        res = self.omega.send_ai_command_need_full_response(cmd, timeout)
+        if res is None:
+            raise TimeoutError(f"指令超时: {cmd}")
+        return res
+
     def sendPacket(self, pkID: int, pk: dict | bytes | BaseBytesPacket) -> None:
         """发送数据包
 
@@ -351,6 +389,7 @@ class FrameNeOmgAccessPoint(StandardFrame):
         """
         self.check_avaliable()
         self.omega.send_packet(pkID, pk)
+
     def blobHashHolder(self) -> BlobHashHolder:
         """blobHashHolder 返回当前结点的 Blob hash cache 缓存数据集的持有人
 

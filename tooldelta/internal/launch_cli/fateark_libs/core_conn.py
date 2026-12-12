@@ -17,7 +17,6 @@ from .proto.playerkit_pb2_grpc import PlayerKitServiceStub
 from .proto.reversaler_pb2_grpc import FateReversalerServiceStub
 from .proto.utils_pb2_grpc import UtilsServiceStub
 
-
 grpc_con: grpc.Channel | None = None
 command_stub: CommandServiceStub | None = None
 listener_stub: ListenerServiceStub | None = None
@@ -202,9 +201,45 @@ def send_player_command_with_response(cmd: str, timeout: float):
     return {}, res_error_msg
 
 
+def send_native_ws_command_with_response(cmd: str, timeout: float):
+    res = get_command_stub().SendNativeWSCommandWithResponse(
+        command_pb2.SendNativeWSCommandWithResponseRequest(cmd=cmd, timeout=timeout)
+    )
+    res_status: int = res.status
+    res_payload: str = res.payload
+    res_error_msg: str = res.error_msg
+    if res_status == 0:
+        return json.loads(res_payload), ""
+    return {}, res_error_msg
+
+
+def send_native_player_command_with_response(cmd: str, timeout: float):
+    res = get_command_stub().SendNativePlayerCommandWithResponse(
+        command_pb2.SendNativePlayerCommandWithResponseRequest(cmd=cmd, timeout=timeout)
+    )
+    res_status: int = res.status
+    res_payload: str = res.payload
+    res_error_msg: str = res.error_msg
+    if res_status == 0:
+        return json.loads(res_payload), ""
+    return {}, res_error_msg
+
+
 def send_ai_command_with_response(cmd: str, timeout: float):
     res = get_command_stub().SendAICommandWithResponse(
         command_pb2.SendAICommandWithResponseRequest(cmd=cmd, timeout=timeout)
+    )
+    res_status: int = res.status
+    res_payload: str = res.payload
+    res_error_msg: str = res.error_msg
+    if res_status == 0:
+        return json.loads(res_payload), ""
+    return {}, res_error_msg
+
+
+def send_ai_command_with_full_response(cmd: str, timeout: float):
+    res = get_command_stub().SendAICommandWithFullResponse(
+        command_pb2.SendAICommandWithFullResponseRequest(cmd=cmd, timeout=timeout)
     )
     res_status: int = res.status
     res_payload: str = res.payload

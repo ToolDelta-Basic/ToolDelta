@@ -13,7 +13,7 @@ from typing import Any, ClassVar, Optional
 from ....constants import TOOLDELTA_BIN_PATH
 from ....utils import fmts, thread_func, ToolDeltaThread
 from ....mc_bytes_packet.base_bytes_packet import BaseBytesPacket
-from ....internal.types import Packet_CommandOutput
+from ....internal.types import AICommandResponse, Packet_CommandOutput
 
 CInt = ctypes.c_int
 CLongLong = ctypes.c_longlong
@@ -220,6 +220,42 @@ def SendPlayerCommandNeedResponse(cmd: str, retrieverID: str):
     LIB.SendPlayerCommandNeedResponse(toCString(cmd), toCString(retrieverID))
 
 
+def SendNativeWebSocketCommandNeedResponse(cmd: str, retrieverID: str):
+    OmegaAvailable()
+    if not hasattr(LIB, "SendNativeWebSocketCommandNeedResponse"):
+        raise NotImplementedError(
+            "SendNativeWebSocketCommandNeedResponse is not supported in this neomega core library"
+        )
+    LIB.SendNativeWebSocketCommandNeedResponse(toCString(cmd), toCString(retrieverID))
+
+
+def SendNativePlayerCommandNeedResponse(cmd: str, retrieverID: str):
+    OmegaAvailable()
+    if not hasattr(LIB, "SendNativePlayerCommandNeedResponse"):
+        raise NotImplementedError(
+            "SendNativePlayerCommandNeedResponse is not supported in this neomega core library"
+        )
+    LIB.SendNativePlayerCommandNeedResponse(toCString(cmd), toCString(retrieverID))
+
+
+def SendAICommandNeedResponse(cmd: str, retrieverID: str):
+    OmegaAvailable()
+    if not hasattr(LIB, "SendAICommandNeedResponse"):
+        raise NotImplementedError(
+            "SendAICommandNeedResponse is not supported in this neomega core library"
+        )
+    LIB.SendAICommandNeedResponse(toCString(cmd), toCString(retrieverID))
+
+
+def SendAICommandNeedFullResponse(cmd: str, retrieverID: str):
+    OmegaAvailable()
+    if not hasattr(LIB, "SendAICommandNeedFullResponse"):
+        raise NotImplementedError(
+            "SendAICommandNeedFullResponse is not supported in this neomega core library"
+        )
+    LIB.SendAICommandNeedFullResponse(toCString(cmd), toCString(retrieverID))
+
+
 # OneWay Actions
 
 
@@ -236,6 +272,15 @@ def SendWebSocketCommandOmitResponse(cmd: str):
 def SendPlayerCommandOmitResponse(cmd: str):
     OmegaAvailable()
     LIB.SendPlayerCommandOmitResponse(toCString(cmd))
+
+
+def SendAICommandOmitResponse(cmd: str):
+    OmegaAvailable()
+    if not hasattr(LIB, "SendAICommandOmitResponse"):
+        raise NotImplementedError(
+            "SendAICommandOmitResponse is not supported in this neomega core library"
+        )
+    LIB.SendAICommandOmitResponse(toCString(cmd))
 
 def SetPacketFilterMode(pkID: int, enabled: bool):
     if APIVersion < 115:
@@ -371,7 +416,17 @@ class CommandOutput:
 
 
 def unpackCommandOutput(jsonStr: str | None) -> Packet_CommandOutput | None:
-    return None if jsonStr is None else Packet_CommandOutput(json.loads(jsonStr))
+    if jsonStr is None:
+        return None
+    data = json.loads(jsonStr)
+    return None if data is None else Packet_CommandOutput(data)
+
+
+def unpackAICommandResponse(jsonStr: str | None) -> AICommandResponse | None:
+    if jsonStr is None:
+        return None
+    data = json.loads(jsonStr)
+    return None if data is None else AICommandResponse(data)
 
 
 @dataclass
@@ -698,6 +753,9 @@ class ThreadOmega:
             if eventType == "CommandResponseCB":
                 self._handle_command_response_cb(retriever)
 
+            elif eventType == "AICommandFullResponseCB":
+                self._handle_ai_command_full_response_cb(retriever)
+
             elif eventType == "SoftCallResp":
                 self._handle_soft_call_resp(retriever)
 
@@ -730,6 +788,17 @@ class ThreadOmega:
         else:
             fmts.print_war(
                 f"接入点核心进程：指令返回 {retriever} 没有对应的回调，已忽略"
+            )
+
+    def _handle_ai_command_full_response_cb(self, retriever: str):
+        aiResp = unpackAICommandResponse(
+            toPyString(LIB.ConsumeAICommandFullResponseCB())
+        )
+        if callback_event := self._omega_cmd_callback_events.get(retriever):
+            callback_event(aiResp)
+        else:
+            fmts.print_war(
+                f"接入点核心进程：AI 指令完整返回 {retriever} 没有对应的回调，已忽略"
             )
 
     def _handle_soft_call_resp(self, retriever: str):
@@ -957,6 +1026,54 @@ class ThreadOmega:
         SendPlayerCommandNeedResponse(cmd, retriever_id)
         return self.send_cmd_resp(getter, timeout, retriever_id)
 
+    def send_native_websocket_command_need_response(
+        self, cmd: str, timeout: float = -1
+    ) -> Packet_CommandOutput | None:
+        setter, getter = self._create_lock_and_result_setter()
+        try:
+            retriever_id = next(self._cmd_callback_retriever_counter)
+        except StopIteration as err:
+            raise ValueError("retriever counter overflow") from err
+        self._omega_cmd_callback_events[retriever_id] = setter
+        SendNativeWebSocketCommandNeedResponse(cmd, retriever_id)
+        return self.send_cmd_resp(getter, timeout, retriever_id)
+
+    def send_native_player_command_need_response(
+        self, cmd: str, timeout: float = -1
+    ) -> Packet_CommandOutput | None:
+        setter, getter = self._create_lock_and_result_setter()
+        try:
+            retriever_id = next(self._cmd_callback_retriever_counter)
+        except StopIteration as err:
+            raise ValueError("retriever counter overflow") from err
+        self._omega_cmd_callback_events[retriever_id] = setter
+        SendNativePlayerCommandNeedResponse(cmd, retriever_id)
+        return self.send_cmd_resp(getter, timeout, retriever_id)
+
+    def send_ai_command_need_response(
+        self, cmd: str, timeout: float = -1
+    ) -> Packet_CommandOutput | None:
+        setter, getter = self._create_lock_and_result_setter()
+        try:
+            retriever_id = next(self._cmd_callback_retriever_counter)
+        except StopIteration as err:
+            raise ValueError("retriever counter overflow") from err
+        self._omega_cmd_callback_events[retriever_id] = setter
+        SendAICommandNeedResponse(cmd, retriever_id)
+        return self.send_cmd_resp(getter, timeout, retriever_id)
+
+    def send_ai_command_need_full_response(
+        self, cmd: str, timeout: float = -1
+    ) -> AICommandResponse | None:
+        setter, getter = self._create_lock_and_result_setter()
+        try:
+            retriever_id = next(self._cmd_callback_retriever_counter)
+        except StopIteration as err:
+            raise ValueError("retriever counter overflow") from err
+        self._omega_cmd_callback_events[retriever_id] = setter
+        SendAICommandNeedFullResponse(cmd, retriever_id)
+        return self.send_cmd_resp(getter, timeout, retriever_id)
+
     def soft_call_with_json(self, api: str, args: Any, timeout: int = -1) -> Any | None:
         setter, getter = self._create_lock_and_result_setter()
         retriever_id = next(self._soft_call_counter)
@@ -1020,6 +1137,10 @@ class ThreadOmega:
     @staticmethod
     def send_player_command_omit_response(cmd: str):
         SendPlayerCommandOmitResponse(cmd)
+
+    @staticmethod
+    def send_ai_command_omit_response(cmd: str):
+        SendAICommandOmitResponse(cmd)
 
     def get_packet_name_to_id_mapping(
         self, requires: list[str] | str | None = None
@@ -1343,3 +1464,16 @@ def load_lib():
     if APIVersion >= 115:
         LIB.SetPacketFilterMode.argtypes = [CInt, ctypes.c_bool]
         LIB.SetPacketFilterMode.restype = CString
+
+    if hasattr(LIB, "ConsumeAICommandFullResponseCB"):
+        LIB.ConsumeAICommandFullResponseCB.restype = CString
+    if hasattr(LIB, "SendNativeWebSocketCommandNeedResponse"):
+        LIB.SendNativeWebSocketCommandNeedResponse.argtypes = [CString, CString]
+    if hasattr(LIB, "SendNativePlayerCommandNeedResponse"):
+        LIB.SendNativePlayerCommandNeedResponse.argtypes = [CString, CString]
+    if hasattr(LIB, "SendAICommandNeedResponse"):
+        LIB.SendAICommandNeedResponse.argtypes = [CString, CString]
+    if hasattr(LIB, "SendAICommandNeedFullResponse"):
+        LIB.SendAICommandNeedFullResponse.argtypes = [CString, CString]
+    if hasattr(LIB, "SendAICommandOmitResponse"):
+        LIB.SendAICommandOmitResponse.argtypes = [CString]

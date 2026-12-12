@@ -65,9 +65,24 @@ class CommandServiceStub(object):
                 request_serializer=proto_dot_command__pb2.SendPlayerCommandWithResponseRequest.SerializeToString,
                 response_deserializer=proto_dot_response__pb2.GeneralResponse.FromString,
                 _registered_method=True)
+        self.SendNativeWSCommandWithResponse = channel.unary_unary(
+                '/fateark.proto.command.CommandService/SendNativeWSCommandWithResponse',
+                request_serializer=proto_dot_command__pb2.SendNativeWSCommandWithResponseRequest.SerializeToString,
+                response_deserializer=proto_dot_response__pb2.GeneralResponse.FromString,
+                _registered_method=True)
+        self.SendNativePlayerCommandWithResponse = channel.unary_unary(
+                '/fateark.proto.command.CommandService/SendNativePlayerCommandWithResponse',
+                request_serializer=proto_dot_command__pb2.SendNativePlayerCommandWithResponseRequest.SerializeToString,
+                response_deserializer=proto_dot_response__pb2.GeneralResponse.FromString,
+                _registered_method=True)
         self.SendAICommandWithResponse = channel.unary_unary(
                 '/fateark.proto.command.CommandService/SendAICommandWithResponse',
                 request_serializer=proto_dot_command__pb2.SendAICommandWithResponseRequest.SerializeToString,
+                response_deserializer=proto_dot_response__pb2.GeneralResponse.FromString,
+                _registered_method=True)
+        self.SendAICommandWithFullResponse = channel.unary_unary(
+                '/fateark.proto.command.CommandService/SendAICommandWithFullResponse',
+                request_serializer=proto_dot_command__pb2.SendAICommandWithFullResponseRequest.SerializeToString,
                 response_deserializer=proto_dot_response__pb2.GeneralResponse.FromString,
                 _registered_method=True)
 
@@ -111,7 +126,25 @@ class CommandServiceServicer(object):
         context.set_details('Method not implemented!')
         raise NotImplementedError('Method not implemented!')
 
+    def SendNativeWSCommandWithResponse(self, request, context):
+        """Missing associated documentation comment in .proto file."""
+        context.set_code(grpc.StatusCode.UNIMPLEMENTED)
+        context.set_details('Method not implemented!')
+        raise NotImplementedError('Method not implemented!')
+
+    def SendNativePlayerCommandWithResponse(self, request, context):
+        """Missing associated documentation comment in .proto file."""
+        context.set_code(grpc.StatusCode.UNIMPLEMENTED)
+        context.set_details('Method not implemented!')
+        raise NotImplementedError('Method not implemented!')
+
     def SendAICommandWithResponse(self, request, context):
+        """Missing associated documentation comment in .proto file."""
+        context.set_code(grpc.StatusCode.UNIMPLEMENTED)
+        context.set_details('Method not implemented!')
+        raise NotImplementedError('Method not implemented!')
+
+    def SendAICommandWithFullResponse(self, request, context):
         """Missing associated documentation comment in .proto file."""
         context.set_code(grpc.StatusCode.UNIMPLEMENTED)
         context.set_details('Method not implemented!')
@@ -150,9 +183,24 @@ def add_CommandServiceServicer_to_server(servicer, server):
                     request_deserializer=proto_dot_command__pb2.SendPlayerCommandWithResponseRequest.FromString,
                     response_serializer=proto_dot_response__pb2.GeneralResponse.SerializeToString,
             ),
+            'SendNativeWSCommandWithResponse': grpc.unary_unary_rpc_method_handler(
+                    servicer.SendNativeWSCommandWithResponse,
+                    request_deserializer=proto_dot_command__pb2.SendNativeWSCommandWithResponseRequest.FromString,
+                    response_serializer=proto_dot_response__pb2.GeneralResponse.SerializeToString,
+            ),
+            'SendNativePlayerCommandWithResponse': grpc.unary_unary_rpc_method_handler(
+                    servicer.SendNativePlayerCommandWithResponse,
+                    request_deserializer=proto_dot_command__pb2.SendNativePlayerCommandWithResponseRequest.FromString,
+                    response_serializer=proto_dot_response__pb2.GeneralResponse.SerializeToString,
+            ),
             'SendAICommandWithResponse': grpc.unary_unary_rpc_method_handler(
                     servicer.SendAICommandWithResponse,
                     request_deserializer=proto_dot_command__pb2.SendAICommandWithResponseRequest.FromString,
+                    response_serializer=proto_dot_response__pb2.GeneralResponse.SerializeToString,
+            ),
+            'SendAICommandWithFullResponse': grpc.unary_unary_rpc_method_handler(
+                    servicer.SendAICommandWithFullResponse,
+                    request_deserializer=proto_dot_command__pb2.SendAICommandWithFullResponseRequest.FromString,
                     response_serializer=proto_dot_response__pb2.GeneralResponse.SerializeToString,
             ),
     }
@@ -329,6 +377,60 @@ class CommandService(object):
             _registered_method=True)
 
     @staticmethod
+    def SendNativeWSCommandWithResponse(request,
+            target,
+            options=(),
+            channel_credentials=None,
+            call_credentials=None,
+            insecure=False,
+            compression=None,
+            wait_for_ready=None,
+            timeout=None,
+            metadata=None):
+        return grpc.experimental.unary_unary(
+            request,
+            target,
+            '/fateark.proto.command.CommandService/SendNativeWSCommandWithResponse',
+            proto_dot_command__pb2.SendNativeWSCommandWithResponseRequest.SerializeToString,
+            proto_dot_response__pb2.GeneralResponse.FromString,
+            options,
+            channel_credentials,
+            insecure,
+            call_credentials,
+            compression,
+            wait_for_ready,
+            timeout,
+            metadata,
+            _registered_method=True)
+
+    @staticmethod
+    def SendNativePlayerCommandWithResponse(request,
+            target,
+            options=(),
+            channel_credentials=None,
+            call_credentials=None,
+            insecure=False,
+            compression=None,
+            wait_for_ready=None,
+            timeout=None,
+            metadata=None):
+        return grpc.experimental.unary_unary(
+            request,
+            target,
+            '/fateark.proto.command.CommandService/SendNativePlayerCommandWithResponse',
+            proto_dot_command__pb2.SendNativePlayerCommandWithResponseRequest.SerializeToString,
+            proto_dot_response__pb2.GeneralResponse.FromString,
+            options,
+            channel_credentials,
+            insecure,
+            call_credentials,
+            compression,
+            wait_for_ready,
+            timeout,
+            metadata,
+            _registered_method=True)
+
+    @staticmethod
     def SendAICommandWithResponse(request,
             target,
             options=(),
@@ -344,6 +446,33 @@ class CommandService(object):
             target,
             '/fateark.proto.command.CommandService/SendAICommandWithResponse',
             proto_dot_command__pb2.SendAICommandWithResponseRequest.SerializeToString,
+            proto_dot_response__pb2.GeneralResponse.FromString,
+            options,
+            channel_credentials,
+            insecure,
+            call_credentials,
+            compression,
+            wait_for_ready,
+            timeout,
+            metadata,
+            _registered_method=True)
+
+    @staticmethod
+    def SendAICommandWithFullResponse(request,
+            target,
+            options=(),
+            channel_credentials=None,
+            call_credentials=None,
+            insecure=False,
+            compression=None,
+            wait_for_ready=None,
+            timeout=None,
+            metadata=None):
+        return grpc.experimental.unary_unary(
+            request,
+            target,
+            '/fateark.proto.command.CommandService/SendAICommandWithFullResponse',
+            proto_dot_command__pb2.SendAICommandWithFullResponseRequest.SerializeToString,
             proto_dot_response__pb2.GeneralResponse.FromString,
             options,
             channel_credentials,

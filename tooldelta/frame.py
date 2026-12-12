@@ -22,7 +22,7 @@ from .internal.launch_config import LaunchConfig
 from .internal.packet_handler import PacketHandler
 from .internal.cmd_executor import ConsoleCmdManager
 from .internal.maintainers.players import PlayerInfoMaintainer
-from .internal.types import FrameExit, Packet_CommandOutput
+from .internal.types import AICommandResponse, FrameExit, Packet_CommandOutput
 from .internal.launch_cli.neo_libs.blob_hash.blob_hash_holder import (
     BlobHashHolder,
 )
@@ -36,7 +36,6 @@ from .internal.launch_cli import (
 from .utils import internal as utils_internal, cfg, fmts, mc_translator
 from .version import get_tool_delta_version
 from .plugin_load.plugins import PluginGroup
-
 
 VERSION = get_tool_delta_version()
 
@@ -244,7 +243,6 @@ class GameCtrl:
         """
         mc_translator.init_pool()
         self.linked_frame = frame
-        self.redirect_cmd_to_ai: bool = False
 
     def hook_packet_handler(self, hdl: "PacketHandler"):
         hdl.add_dict_packet_listener(
@@ -254,7 +252,6 @@ class GameCtrl:
     def hook_launcher(self, launcher: "LAUNCHERS"):
         self.launcher = launcher
         self.sendPacket = launcher.sendPacket
-        self.redirect_cmd_to_ai = self.linked_frame.cfg_loader.redirect_cmd_to_ai
         # TODO: pretty this code because it is not a good interface
         if hasattr(launcher, "blobHashHolder"):
             self.blobHashHolder = launcher.blobHashHolder
@@ -370,72 +367,112 @@ class GameCtrl:
         Args:
             cmd (str): Minecraft 命令
         """
-        if self.redirect_cmd_to_ai:
-            self.sendaicmd(cmd)
-            return
         self.launcher.sendwocmd(cmd)
 
     def sendwscmd(
-        self, cmd: str, waitForResp: bool = False, timeout: float = 30
+        self,
+        cmd: str,
+        waitForResp: bool = False,
+        timeout: float = 30,
+        use_native: bool = False,
     ) -> Packet_CommandOutput | None:
         """
         以 WebSocket 身份发送命令。
 
         Args:
-            cmd (str): Minecraft 命令
-            waitForResp (bool, optional): 是否等待返回。默认为 False
-            timeout (float, optional): 超时时间, 超时则引发 TimeoutError
+            cmd (str):
+                Minecraft 命令
+            waitForResp (bool, optional):
+                是否等待返回。
+                默认值为 False
+            timeout (float, optional):
+                超时时间, 超时则引发 TimeoutError
+            use_native (bool, optional):
+                是否强制走限速原生通道。
+                仅限 waitForResp 为真时生效。
+                默认值为 False
         """
-        if self.redirect_cmd_to_ai:
-            return self.sendaicmd(cmd, waitForResp, timeout)
+        if use_native:
+            return self.launcher.sendwscmd(
+                cmd, waitForResp, timeout, use_native=True  # type: ignore
+            )
         return self.launcher.sendwscmd(cmd, waitForResp, timeout)
 
     def sendwscmd_with_resp(
-        self, cmd: str, timeout: float = 30
+        self, cmd: str, timeout: float = 30, use_native: bool = False
     ) -> Packet_CommandOutput:
         """
         以 WebSocket 身份发送命令并获取返回。
 
         Args:
-            cmd (str): Minecraft 命令
-            timeout (float, optional): 超时时间, 超时则引发 TimeoutError
+            cmd (str):
+                Minecraft 命令
+            timeout (float, optional):
+                超时时间, 超时则引发 TimeoutError
+            use_native (bool, optional):
+                是否强制走限速原生通道。
+                默认值为 False
 
         Returns:
             Packet_CommandOutput: 命令返回类
         """
-        resp: Packet_CommandOutput = self.sendwscmd(cmd, True, timeout)  # type: ignore
+        resp: Packet_CommandOutput = self.sendwscmd(
+            cmd, True, timeout, use_native=use_native
+        )  # type: ignore
         return resp
 
     def sendcmd(
-        self, cmd: str, waitForResp: bool = False, timeout: float = 30
+        self,
+        cmd: str,
+        waitForResp: bool = False,
+        timeout: float = 30,
+        use_native: bool = False,
     ) -> Packet_CommandOutput | None:
         """
         以机器人玩家身份发送命令。
 
         Args:
-            cmd (str): Minecraft 命令
-            waitForResp (bool, optional): 是否等待返回。默认为 False
-            timeout (float, optional): 超时时间, 超时则引发 TimeoutError
+            cmd (str):
+                Minecraft 命令
+            waitForResp (bool, optional):
+                是否等待返回。
+                默认值为 False
+            timeout (float, optional):
+                超时时间, 超时则引发 TimeoutError
+            use_native (bool, optional):
+                是否强制走限速原生通道。
+                仅限 waitForResp 为真时生效。
+                默认值为 False
         """
-        if self.redirect_cmd_to_ai:
-            return self.sendaicmd(cmd, waitForResp, timeout)
+        if use_native:
+            return self.launcher.sendcmd(
+                cmd, waitForResp, timeout, use_native=True  # type: ignore
+            )
         return self.launcher.sendcmd(cmd, waitForResp, timeout)
 
-    def sendcmd_with_resp(self, cmd: str, timeout: float = 30) -> Packet_CommandOutput:
+    def sendcmd_with_resp(
+        self, cmd: str, timeout: float = 30, use_native: bool = False
+    ) -> Packet_CommandOutput:
         """
         以机器人玩家身份发送命令并获取返回。
 
         Args:
-            cmd (str): Minecraft 命令
-            timeout (float, optional): 超时时间, 超时则引发 TimeoutError
+            cmd (str):
+                Minecraft 命令
+            timeout (float, optional):
+                超时时间, 超时则引发 TimeoutError
+            use_native (bool, optional):
+                是否强制走限速原生通道。
+                默认为 False
 
         Returns:
             Packet_CommandOutput: 命令返回类
         """
-        resp: Packet_CommandOutput = self.sendcmd(cmd, True, timeout)  # type: ignore
+        resp: Packet_CommandOutput = self.sendcmd(
+            cmd, True, timeout, use_native=use_native
+        )  # type: ignore
         return resp
 
-    # TODO: 当 omega 接入点支持 sendaicmd_with_resp 方法后, 请删除以下的保护性代码
     def sendaicmd(
         self, cmd: str, waitForResp: bool = False, timeout: float = 30
     ) -> Packet_CommandOutput | None:
@@ -470,6 +507,23 @@ class GameCtrl:
         resp: Packet_CommandOutput = self.sendaicmd(cmd, True, timeout)  # type: ignore
         return resp
 
+    def sendaicmd_with_full_resp(
+        self, cmd: str, timeout: float = 30
+    ) -> AICommandResponse:
+        """
+        发送魔法命令并获取含 PyRpc 原始元数据的完整返回
+
+        Args:
+            cmd (str): Minecraft 命令
+            timeout (float, optional): 超时时间, 超时则引发 TimeoutError
+
+        Returns:
+            AICommandResponse: AI 命令完整返回类
+        """
+        if hasattr(self.launcher, "sendaicmd_with_full_resp"):
+            return self.launcher.sendaicmd_with_full_resp(cmd, timeout)  # type: ignore
+        raise AttributeError("此接入点尚未实现 sendaicmd_with_full_resp 方法")
+
     def sendaicmdonly(self, cmd: str) -> None:
         """
         仅发送魔法命令, 不获取返回。
@@ -477,7 +531,9 @@ class GameCtrl:
         Args:
             cmd (str): Minecraft 命令
         """
-        my_runtimeid = self.players.getBotInfo().runtime_id
+        if hasattr(self.launcher, "sendaicmd"):
+            self.launcher.sendaicmd(cmd, False)  # type: ignore
+            return
         pk = {
             "Value": [
                 "ModEventC2S",
@@ -486,7 +542,6 @@ class GameCtrl:
                     "aiCommand",
                     "ExecuteCommandEvent",
                     {
-                        "playerId": str(my_runtimeid),
                         "cmd": cmd,
                         "uuid": str(uuid.uuid4()),
                     },

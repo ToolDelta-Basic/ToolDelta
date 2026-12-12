@@ -24,7 +24,22 @@ message SendPlayerCommandWithResponseRequest {
   double timeout = 2;
 }
 
+message SendNativeWSCommandWithResponseRequest {
+  string cmd = 1;
+  double timeout = 2;
+}
+
+message SendNativePlayerCommandWithResponseRequest {
+  string cmd = 1;
+  double timeout = 2;
+}
+
 message SendAICommandWithResponseRequest {
+  string cmd = 1;
+  double timeout = 2;
+}
+
+message SendAICommandWithFullResponseRequest {
   string cmd = 1;
   double timeout = 2;
 }
@@ -39,6 +54,13 @@ service CommandService {
       returns (response.GeneralResponse);
   rpc SendPlayerCommandWithResponse(SendPlayerCommandWithResponseRequest)
       returns (response.GeneralResponse);
+  rpc SendNativeWSCommandWithResponse(SendNativeWSCommandWithResponseRequest)
+      returns (response.GeneralResponse);
+  rpc SendNativePlayerCommandWithResponse(
+      SendNativePlayerCommandWithResponseRequest)
+      returns (response.GeneralResponse);
   rpc SendAICommandWithResponse(SendAICommandWithResponseRequest)
+      returns (response.GeneralResponse);
+  rpc SendAICommandWithFullResponse(SendAICommandWithFullResponseRequest)
       returns (response.GeneralResponse);
 }
