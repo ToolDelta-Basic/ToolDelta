@@ -54,11 +54,19 @@ class Player:
 
     def show(self, text: str):
         """
-        对玩家显示聊天栏消息
+        以 Tellraw 的形式对玩家显示聊天栏消息
         Args:
             text: 消息文本
         """
         self._parent.frame.get_game_control().say_to(self.name, text)
+
+    def showRaw(self, rawtext: str | dict):
+        """
+        以 Tellraw 的形式对玩家显示聊天栏消息
+        Args:
+            rawtext: 符合 Tellraw 语法的 JSON 字符串或字典
+        """
+        self._parent.frame.get_game_control().raw_say_to(self.name, rawtext)
 
     def setTitle(self, title: str, sub_title: str = ""):
         """

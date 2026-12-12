@@ -552,15 +552,28 @@ class GameCtrl:
         }
         self.sendPacket(constants.PacketIDS.PyRpc, pk)
 
-    def say_to(self, target: str, text: str) -> None:
-        """向玩家发送消息
+    def raw_say_to(self, target: str, rawtext: str | dict) -> None:
+        """向玩家发送原始 Tellraw 消息
+
+        Args:
+            target (str): 玩家名/目标选择器
+            rawtext (str | dict): 符合 Tellraw 语法的 JSON 字符串或字典
+        """
+        raw_json = (
+            rawtext
+            if isinstance(rawtext, str)
+            else json.dumps(rawtext, ensure_ascii=False)
+        )
+        self.sendwocmd(f"tellraw {utils.to_player_selector(target)} {raw_json}")
+
+    def say_to(self, target: str, msg: str) -> None:
+        """以 Tellraw 的形式向玩家发送消息
 
         Args:
             target (str): 玩家名/目标选择器
             msg (str): 消息
         """
-        text_json = json.dumps({"rawtext": [{"text": text}]}, ensure_ascii=False)
-        self.sendwocmd(f"tellraw {utils.to_player_selector(target)} {text_json}")
+        self.raw_say_to(target, {"rawtext": [{"text": msg}]})
 
     def player_title(self, target: str, text: str) -> None:
         """向玩家展示标题文本
