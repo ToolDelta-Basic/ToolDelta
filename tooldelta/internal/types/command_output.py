@@ -81,16 +81,22 @@ class AICommandRawResponse:
     from the NetEase AI command PyRpc events.
     """
 
-    # ExecuteResult specifies whether the command was executed successfully.
-    # If it is None, it means the robot have no permission or the cheat is disabled.
     ExecuteResult: bool | None
-    # Outputs contains the outputs (chinese characters) of the command execution.
-    # Should not build system based on this field due if sendcommandfeedback is disabled,
-    # the outputs will always be empty even if the command should have corresponding outputs.
+    """
+    ExecuteResult specifies whether the command was executed successfully.
+    If it is None, it means the robot have no permission or the cheat is disabled.
+    """
     Outputs: list[AICommandOutputEvent]
-    # PreCheckError is not None if ExecuteResult is None, and this
-    # string contains the reason why the command cannot be executed.
+    """
+    Outputs contains the outputs (chinese characters) of the command execution.
+    Should not build system based on this field due if sendcommandfeedback is disabled,
+    the outputs will always be empty even if the command should have corresponding outputs.
+    """
     PreCheckError: str | None
+    """
+    PreCheckError is not None if ExecuteResult is None, and this
+    string contains the reason why the command cannot be executed.
+    """
 
     def __init__(self, pkt: dict):
         self.ExecuteResult = pkt.get("ExecuteResult")
@@ -105,12 +111,16 @@ class AICommandResponse:
     output with the raw AI command PyRpc metadata.
     """
 
-    # StdResp is the standard command output. It is None if the provided command have syntax error.
-    # In addition, if RawResp.ExecuteResult == None, then StdResp will also be None.
     StdResp: Packet_CommandOutput | None
-    # RawResp is the raw response that extracts from the PyRpc
-    # response that sent by AI command system in the server-side.
+    """
+    StdResp is the standard command output. It is None if the provided command have syntax error.
+    In addition, if RawResp.ExecuteResult == None, then StdResp will also be None.
+    """
     RawResp: AICommandRawResponse
+    """
+    RawResp is the raw response that extracts from the PyRpc
+    response that sent by AI command system in the server-side.
+    """
     as_dict: dict
 
     def __init__(self, pkt: dict):
