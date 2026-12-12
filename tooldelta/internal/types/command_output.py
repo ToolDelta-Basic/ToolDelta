@@ -51,3 +51,70 @@ class Packet_CommandOutput:
             self.as_dict["DataSet"] = self.DataSet
         else:
             self.DataSet = pkt["DataSet"]
+
+
+class AICommandOutputEvent:
+    """
+    AICommandOutputEvent represents a single translated output
+    notification emitted by the NetEase server-side AI command system.
+    """
+
+    AIModel: str
+    CommandLine: str
+    GenerateType: int
+    IsReExecute: bool
+    IsLast: bool
+    Message: str
+
+    def __init__(self, pkt: dict):
+        self.AIModel = pkt.get("AIModel", "")
+        self.CommandLine = pkt.get("CommandLine", "")
+        self.GenerateType = pkt.get("GenerateType", 0)
+        self.IsReExecute = pkt.get("IsReExecute", False)
+        self.IsLast = pkt.get("IsLast", False)
+        self.Message = pkt.get("Message", "")
+
+
+class AICommandRawResponse:
+    """
+    AICommandRawResponse holds the raw metadata extracted
+    from the NetEase AI command PyRpc events.
+    """
+
+    # ExecuteResult specifies whether the command was executed successfully.
+    # If it is None, it means the robot have no permission or the cheat is disabled.
+    ExecuteResult: bool | None
+    # Outputs contains the outputs (chinese characters) of the command execution.
+    # Should not build system based on this field due if sendcommandfeedback is disabled,
+    # the outputs will always be empty even if the command should have corresponding outputs.
+    Outputs: list[AICommandOutputEvent]
+    # PreCheckError is not None if ExecuteResult is None, and this
+    # string contains the reason why the command cannot be executed.
+    PreCheckError: str | None
+
+    def __init__(self, pkt: dict):
+        self.ExecuteResult = pkt.get("ExecuteResult")
+        raw_outputs = pkt.get("Outputs") or []
+        self.Outputs = [AICommandOutputEvent(ev) for ev in raw_outputs]
+        self.PreCheckError = pkt.get("PreCheckError")
+
+
+class AICommandResponse:
+    """
+    AICommandResponse combines the standard command
+    output with the raw AI command PyRpc metadata.
+    """
+
+    # StdResp is the standard command output. It is None if the provided command have syntax error.
+    # In addition, if RawResp.ExecuteResult == None, then StdResp will also be None.
+    StdResp: Packet_CommandOutput | None
+    # RawResp is the raw response that extracts from the PyRpc
+    # response that sent by AI command system in the server-side.
+    RawResp: AICommandRawResponse
+    as_dict: dict
+
+    def __init__(self, pkt: dict):
+        self.as_dict = pkt
+        std_resp = pkt.get("StdResp")
+        self.StdResp = Packet_CommandOutput(std_resp) if std_resp is not None else None
+        self.RawResp = AICommandRawResponse(pkt.get("RawResp") or {})
