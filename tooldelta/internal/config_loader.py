@@ -42,7 +42,6 @@ LAUNCHERS_SHOWN: list[tuple[str, type[LAUNCHERS]]] = [
 class ConfigLoader:
     def __init__(self, frame: "ToolDelta"):
         self.frame = frame
-        self.redirect_cmd_to_ai: bool = False
 
     def load_tooldelta_cfg_and_get_launcher(self) -> LAUNCHERS:
         """加载配置文件"""
@@ -56,7 +55,6 @@ class ConfigLoader:
                 or cfgs["启动器启动模式(请不要手动更改此项, 改为0可重置)"]
             )
             self.plugin_market_url = cfgs["插件市场源"]
-            self.redirect_cmd_to_ai = cfgs["重定向命令发送到魔法指令"]
             fmts.logger.switch_logger(cfgs["是否记录日志"])
             if self.launcherMode != 0 and self.launcherMode not in range(
                 1, len(LAUNCHERS_SHOWN) + 1

@@ -243,7 +243,6 @@ class GameCtrl:
         """
         mc_translator.init_pool()
         self.linked_frame = frame
-        self.redirect_cmd_to_ai: bool = False
 
     def hook_packet_handler(self, hdl: "PacketHandler"):
         hdl.add_dict_packet_listener(
@@ -253,7 +252,6 @@ class GameCtrl:
     def hook_launcher(self, launcher: "LAUNCHERS"):
         self.launcher = launcher
         self.sendPacket = launcher.sendPacket
-        self.redirect_cmd_to_ai = self.linked_frame.cfg_loader.redirect_cmd_to_ai
         # TODO: pretty this code because it is not a good interface
         if hasattr(launcher, "blobHashHolder"):
             self.blobHashHolder = launcher.blobHashHolder
@@ -369,9 +367,6 @@ class GameCtrl:
         Args:
             cmd (str): Minecraft 命令
         """
-        if self.redirect_cmd_to_ai:
-            self.sendaicmd(cmd)
-            return
         self.launcher.sendwocmd(cmd)
 
     def sendwscmd(
@@ -401,8 +396,6 @@ class GameCtrl:
             return self.launcher.sendwscmd(
                 cmd, waitForResp, timeout, use_native=True  # type: ignore
             )
-        if self.redirect_cmd_to_ai:
-            return self.sendaicmd(cmd, waitForResp, timeout)
         return self.launcher.sendwscmd(cmd, waitForResp, timeout)
 
     def sendwscmd_with_resp(
@@ -455,8 +448,6 @@ class GameCtrl:
             return self.launcher.sendcmd(
                 cmd, waitForResp, timeout, use_native=True  # type: ignore
             )
-        if self.redirect_cmd_to_ai:
-            return self.sendaicmd(cmd, waitForResp, timeout)
         return self.launcher.sendcmd(cmd, waitForResp, timeout)
 
     def sendcmd_with_resp(
