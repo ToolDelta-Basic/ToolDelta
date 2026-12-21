@@ -3,57 +3,67 @@ import re
 REPLACE_FLAG = tuple[int, str | None]
 REPLACER = list[REPLACE_FLAG | str]
 
-repl_rule = re.compile(r"%(?P<a>[0-9a-z\.]+)(?P<b>(\$[a-z]+)?)")
+_VERB_SPEC = r"[-+#0 ]*(?:\*|[0-9]*)(?:\.(?:\*|[0-9]*))?[hlL]?[A-Za-z]"
+placeholder_rule = re.compile(
+    rf"(?P<idx>0*[1-9][0-9]*)\$(?P<spec>{_VERB_SPEC})?"
+    rf"|(?P<bare>0*[1-9][0-9]*)(?![0-9A-Za-z])"
+    rf"|(?P<verb>{_VERB_SPEC})"
+)
+repl_rule = re.compile(rf"%(?P<esc>%|{placeholder_rule.pattern})")
 
-REPLACER_SPLIT = "\x00"
+
+def extract_placeholder(
+    m: re.Match[str], auto_index: int
+) -> tuple[REPLACE_FLAG, int]:
+    if m.group("idx") is not None:
+        spec = m.group("spec")
+        return (int(m.group("idx")), f"%{spec}" if spec else None), auto_index
+    if m.group("bare") is not None:
+        return (int(m.group("bare")), None), auto_index
+    return (auto_index, "%" + m.group("verb")), auto_index + 1
 
 
 def parse_file(content: str):
     pool: dict[str, REPLACER] = {}
     for line in content.splitlines():
-        if line.startswith("##") or line.strip() == "":
+        if not line or line.strip().startswith("#"):
             continue
-        key, repl = parse_line(line)
-        pool[key] = repl
+        if parsed := parse_line(line):
+            key, repl = parsed
+            pool[key] = repl
     return pool
 
 
 def parse_line(line: str):
-    comment_flag = line.find("\t#")
-    if comment_flag != -1:
-        line = line[:comment_flag]
-    key, replacer = line.strip("\t").split("=", 1)
+    fields = line.split("\t")
+    for i, field in enumerate(fields):
+        if field.strip().startswith("#"):
+            fields = fields[:i]
+            break
+    key, sep, replacer = "".join(fields).partition("=")
+    key, replacer = key.strip(), replacer.strip()
+    if not sep or not key or not replacer:
+        return None
     return key, parse_replacer(replacer)
 
 
 def parse_replacer(line: str):
-    cached_result: list[REPLACE_FLAG] = []
-    m = repl_rule.finditer(line)
-    auto_index = 1
-    newline = line
-    for mgroup in m:
-        mode1 = mgroup.group("a")
-        mode2 = mgroup.group("b")
-        repl_str = f"%{mode1}{mode2}"
-        mode2 = mode2.removeprefix("$")
-        if mode2 != "":
-            # like %1$s
-            repl_index = int(mode1)
-            repl_mode = "%" + mode2
-        elif mode1.isdigit():
-            # like %1
-            repl_index = int(mode1)
-            repl_mode = None
-        else:
-            # like %.2f
-            repl_index = auto_index
-            repl_mode = "%" + mode1
-        cached_result.append((repl_index, repl_mode))
-        newline = newline.replace(repl_str, REPLACER_SPLIT)
-        auto_index += 1
     result: REPLACER = []
-    for i, param in enumerate(newline.split(REPLACER_SPLIT)):
-        if i > 0:
-            result.append(cached_result.pop(0))
-        result.append(param)
+    lit = ""
+    auto_index = 1
+    last = 0
+    for m in repl_rule.finditer(line):
+        lit += line[last : m.start()]
+        if m.group("esc") == "%":
+            lit += "%"
+        else:
+            if lit:
+                result.append(lit)
+                lit = ""
+            flag, auto_index = extract_placeholder(m, auto_index)
+            result.append(flag)
+        last = m.end()
+    lit += line[last:]
+    if lit or not result:
+        result.append(lit)
     return result
